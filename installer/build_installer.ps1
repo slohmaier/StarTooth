@@ -1,21 +1,29 @@
 # Builds the StarTooth installer end to end.
 #
 #   1. Publish a self-contained single-file StarTooth.exe (win-x64, no trimming).
-#   2. Sign it with the slohmaier dev cert.
+#   2. Sign it with the Certum SimplySign cloud cert via ssign.exe.
 #   3. Compile the Inno Setup installer around it.
 #   4. Sign the installer too.
 #
 # Usage:
 #   .\build_installer.ps1                 # full build, signed
-#   .\build_installer.ps1 -SkipSign       # unsigned (quick local test)
+#   .\build_installer.ps1 -SkipSign        # unsigned (quick local test)
 #   .\build_installer.ps1 -SkipPublish    # reuse the payload from a previous run
+#
+# Signing uses ssign.exe + a TOTP seed from the local Certum code-signing folder.
+# Avoid hard-coding any personal path here: the folder is looked up per run via
+# -SignRoot, the STARTOOTH_SIGN_ROOT environment variable, or a search under the
+# current user's profile for a "certum-codesigning" folder. The folder must NOT
+# be checked into the repo - it holds the TOTP seed (a secret).
 #
 # The version comes from <Version> in StarTooth.csproj; nothing is hard-coded here.
 
 [CmdletBinding()]
 param(
     [switch]$SkipSign,
-    [switch]$SkipPublish
+    [switch]$SkipPublish,
+    [string]$SignRoot,
+    [string]$CertumEmail
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,7 +31,37 @@ $here = $PSScriptRoot
 $repo = Split-Path $here -Parent
 $csproj = Join-Path $repo 'StarTooth.csproj'
 $payloadDir = Join-Path $here 'payload'
-$signScript = (Join-Path $here 'sign-exe.ps1')
+
+if (-not $SignRoot) { $SignRoot = $env:STARTOOTH_SIGN_ROOT }
+if (-not $SignRoot) {
+    # Fall back to a search under the current user's profile, so no personal
+    # path has to live in this file.
+    $found = Get-ChildItem -Path $HOME -Recurse -Filter 'certum-codesigning' -Directory -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    if ($found) { $SignRoot = $found.FullName }
+}
+if (-not $CertumEmail) { $CertumEmail = $env:CERTUM_EMAIL }
+
+$ssign    = Join-Path $SignRoot 'ssign.exe'
+$seedFile = Join-Path $SignRoot 'otpauthuri.txt'
+
+function Invoke-CertumSign {
+    # Sign a single PE with the Certum SimplySign cloud cert via ssign.exe.
+    param([Parameter(Mandatory)][string]$Path)
+
+    if (-not $script:SignRoot) { throw "Signing folder not found. Set -SignRoot or STARTOOTH_SIGN_ROOT." }
+    if (-not (Test-Path -LiteralPath $script:ssign)) { throw "ssign.exe not found ($($script:ssign))." }
+    if (-not (Test-Path -LiteralPath $script:seedFile)) { throw "otpauthuri.txt not found ($($script:seedFile))." }
+
+    $seed = (Get-Content -LiteralPath $script:seedFile -Raw).Trim()
+    if (-not $seed) { throw "otpauthuri.txt is empty." }
+    if (-not $script:CertumEmail) { throw "No signing email given. Set -CertumEmail or CERTUM_EMAIL." }
+
+    $env:CERTUM_EMAIL = $script:CertumEmail
+    $env:CERTUM_OTP   = $seed
+    & $script:ssign $Path   # sign a single file
+    if ($LASTEXITCODE -ne 0) { throw "ssign failed (exit $LASTEXITCODE)." }
+}
 
 function Find-ISCC {
     $candidates = @(
@@ -64,7 +102,7 @@ if (-not (Test-Path $payloadExe)) { throw "Payload missing: $payloadExe" }
 # --- 2. sign the exe ---------------------------------------------------------
 if (-not $SkipSign) {
     Write-Host "Signing StarTooth.exe..." -ForegroundColor Cyan
-    & $signScript -Path $payloadExe
+    Invoke-CertumSign -Path $payloadExe
 }
 
 # --- 3. compile the installer ------------------------------------------------
@@ -79,7 +117,7 @@ if (-not (Test-Path $installer)) { throw "Installer not produced: $installer" }
 # --- 4. sign the installer ---------------------------------------------------
 if (-not $SkipSign) {
     Write-Host "Signing the installer..." -ForegroundColor Cyan
-    & $signScript -Path $installer
+    Invoke-CertumSign -Path $installer
 }
 
 Write-Host ""
