@@ -13,17 +13,17 @@ grouped below under "Other devices".
 ## Download
 
 Grab the latest build from the [Releases](https://github.com/slohmaier/StarTooth/releases) page. Two
-forms, both self-contained — no .NET runtime to install:
+forms, both self-contained - no .NET runtime to install:
 
-- **Installer** (`StarTooth-Setup-<version>.exe`) — Start Menu entry, optional desktop icon,
+- **Installer** (`StarTooth-Setup-<version>.exe`) - Start Menu entry, optional desktop icon,
   clean uninstall via Programs & Features.
-- **Portable** (`StarTooth.exe`) — a single file, just run it. Nothing is written outside
+- **Portable** (`StarTooth.exe`) - a single file, just run it. Nothing is written outside
   `%APPDATA%\StarTooth` (settings and favourites) and, if you enable autostart, the registry Run
   key.
 
 Requires 64-bit Windows 10 build 19041 or newer. Both files are Authenticode-signed; the signing
 certificate is a personal development cert, so Windows SmartScreen may still show a warning on
-machines that do not trust it — choose "More info → Run anyway".
+machines that do not trust it - choose "More info → Run anyway".
 
 ## Usage
 
@@ -58,7 +58,7 @@ and the screen reader announces the state on its own.
 ![The "Manage Favorites" dialog with a checkbox list of all devices](docs/screenshot-favorites.png)
 
 Bold text and the symbols `● ○ ◌ ★` are purely visual. Screen readers speak such symbols
-inconsistently — whether a glyph is spoken at all depends on the configured symbol verbosity — so
+inconsistently - whether a glyph is spoken at all depends on the configured symbol verbosity - so
 none of them is the sole carrier of its state: every entry also spells it out in `AccessibleName`
 ("Shokz OpenFit, favourite, connected") and describes the effect of activating it in
 `AccessibleDescription`.
@@ -69,7 +69,7 @@ running attempt the one state a keyboard or screen reader user could never reach
 activation is refused by the caller instead.
 
 The "Other devices" heading is a disabled entry and therefore not reachable either. That is
-harmless, because it carries nothing that is not already in each entry's `AccessibleName` —
+harmless, because it carries nothing that is not already in each entry's `AccessibleName` -
 favourites are named as such there.
 
 All menu items and dialog controls have access keys.
@@ -77,7 +77,7 @@ All menu items and dialog controls have access keys.
 ### Settings
 
 Language, colour mode and autostart live under "Settings…". Language and colour mode are stored in
-`%APPDATA%\StarTooth\settings.json` and take effect immediately — the menu is rebuilt every time it
+`%APPDATA%\StarTooth\settings.json` and take effect immediately - the menu is rebuilt every time it
 opens, and dialogs are created fresh anyway.
 
 ![The settings dialog with choices for language, colour mode and autostart](docs/screenshot-settings.png)
@@ -100,7 +100,7 @@ satellite assembly; a further language is exactly one additional
 
 Translations use the terminology of each language's Windows interface, not a literal rendering of
 the English. In German it is therefore "gekoppelte Geräte" rather than "gepairte", and the state
-is "Nicht verbunden" instead of "getrennt" — matching the Windows Bluetooth settings. The `.resx`
+is "Nicht verbunden" instead of "getrennt" - matching the Windows Bluetooth settings. The `.resx`
 files carry a comment on every ambiguous entry explaining what the placeholders mean, so later
 translations do not have to guess.
 
@@ -118,7 +118,7 @@ StarTooth.exe --lang en-US
    `Resources/Strings.fr.resx` for French or `Strings.pl.resx` for Polish.
 2. Translate the `<value>` texts in the copy. The `<data name="…">` keys and the placeholders
    (`{0}`, `{1}`) stay unchanged; the comments explain what they stand for.
-3. The ampersand (`&amp;`) marks the access key of a menu item or field — in the target, place it
+3. The ampersand (`&amp;`) marks the access key of a menu item or field - in the target, place it
    on a distinct letter rather than copying it literally.
 4. Build. The SDK produces a satellite assembly from the new `.resx` automatically
    (`<culture>\StarTooth.resources.dll`); no entry in the project file is needed.
@@ -178,7 +178,7 @@ installer\build_installer.ps1 -SkipSign    # unsigned, for a quick local test
 ```
 
 The version is read from `<Version>` in the `.csproj`; nothing is hard-coded in the installer.
-Trimming is deliberately off — WinForms and the satellite resource assemblies rely on reflection.
+Trimming is deliberately off - WinForms and the satellite resource assemblies rely on reflection.
 The German localisation is bundled into the single file, so the portable exe is genuinely one file.
 
 ### Diagnostics
@@ -197,7 +197,7 @@ StarTooth.exe --render-settings <file.png>
 
 The renders are good for layout and text, **not for background colours**: `DrawToBitmap` draws the
 window background dark even when `BackColor` is white and `Application.ColorMode` is `Classic`.
-Whether light mode is in effect is told by the values `--render-settings` prints alongside — or by
+Whether light mode is in effect is told by the values `--render-settings` prints alongside - or by
 a look at the running dialog.
 
 All diagnostic output is English, since it addresses developers rather than users; only what
@@ -218,4 +218,4 @@ but it has not been verified on real hardware. See the [CHANGELOG](CHANGELOG.md)
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT - see [LICENSE](LICENSE).

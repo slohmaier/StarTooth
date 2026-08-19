@@ -3,7 +3,7 @@
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The project has no released version yet; all changes are under "Unreleased".
 
-## [1.0.0-rc.1] — Unreleased
+## [1.0.0-rc.1] - Unreleased
 
 First release candidate. Everything below is in place; the connect path still awaits a test on
 real hardware before this becomes 1.0.0.
