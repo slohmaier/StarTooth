@@ -1,19 +1,18 @@
 # Changelog
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-The project has no released version yet; all changes are under "Unreleased".
 
-## [1.0.0-rc.1] - Unreleased
+## [1.0.0] - 2026-08-19
 
-First release candidate. Everything below is in place; the connect path still awaits a test on
-real hardware before this becomes 1.0.0.
+First stable release. The connect path (`BluetoothSetServiceState`) still awaits a test on real
+hardware; everything else below is verified.
 
 ### Packaging
 - Self-contained single-file build (win-x64, no .NET runtime required); the German localisation is
   bundled into the single exe.
 - Inno Setup installer with a Start Menu entry, optional desktop icon and clean uninstall, built
   and signed by `installer/build_installer.ps1`.
-- Both the exe and the installer are Authenticode-signed with the development certificate.
+- Both the exe and the installer are Authenticode-signed with the Certum cloud certificate.
 - Multi-resolution application icon embedded in the exe.
 
 ### Added
