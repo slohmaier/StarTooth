@@ -68,6 +68,20 @@ UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName} {#MyAppVersion}
 WizardStyle=modern
 
+; Code signing for Setup.exe + the uninstaller. Activated by ISCC's /DSignSetup,
+; which build_installer.ps1 passes together with the matching /Ssigntool=<command>
+; definition.
+;
+; Without this directive ISCC signs NOTHING no matter what sign tools are declared
+; on the command line: /Ssigntool= only DEFINES a tool named "signtool", and a
+; definition with no SignTool= reference is inert. That is how a signed
+; StarTooth.exe once ended up inside a completely unsigned Setup.exe.
+;
+#ifdef SignSetup
+SignTool=signtool
+SignedUninstaller=yes
+#endif
+
 LicenseFile=..\LICENSE
 
 [Languages]
