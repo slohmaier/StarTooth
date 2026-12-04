@@ -13,9 +13,8 @@
 # The version comes from <Version> in StarTooth.csproj; nothing is hard-coded here.
 #
 # Signing:
-#   Signing is the DEFAULT here.
-#   Kept that way on purpose: a release built without arguments
-#   must never come out unsigned by accident. Use -SkipSign for local tests.
+#   Signing is the DEFAULT here: a release built without arguments must never
+#   come out unsigned by accident. Use -SkipSign for local tests.
 #
 #   The certificate is the Certum SimplySign cloud certificate; signing runs
 #   through ssign.exe, which authenticates with CERTUM_EMAIL + a TOTP seed and
@@ -163,7 +162,7 @@ if (-not $SkipSign) {
     # /DSignSetup activates SignTool= in StarTooth.iss. Without that define the
     # .iss omits the directive and ISCC signs NOTHING no matter what sign tools
     # are declared -- /Ssigntool= only DEFINES a tool, an unreferenced
-    # definition is inert. That is the bug that shipped a signed StarTooth.exe
+    # definition is inert. That is what once shipped a signed StarTooth.exe
     # inside a completely unsigned Setup.exe.
     $isccArgs = @("/Ssigntool=$signCmd", "/DSignSetup") + $isccArgs
 }

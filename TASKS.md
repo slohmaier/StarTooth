@@ -11,10 +11,5 @@ Open work that is not part of a release yet. Keep this file short; release histo
 
 ## Open
 
-
-       
-      
-
-
-- [ ] The `--render-ico` command is gone; any release note or script outside this repo that mentions
-      it must point at `python tools/make-icons.py` instead.
+- [ ] The `--render-ico` command is gone; any script or note that mentions it must point at
+      `python tools/make-icons.py` instead.

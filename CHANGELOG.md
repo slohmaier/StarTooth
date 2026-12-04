@@ -5,9 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
-- New app icon in the shared slohmaier.com style: the white-bordered navy tile with
-  the star and the Bluetooth rune inside. Tray,
-  taskbar, window titles and the installer all show the same mark.
+- New app icon in the shared slohmaier.com style: the white-bordered navy tile with the star and
+  the Bluetooth rune inside. Tray, taskbar, window titles and the installer all show the same mark.
 
 ## [1.0.0] - 2026-08-19
 

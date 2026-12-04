@@ -3,8 +3,8 @@
 
 Renders the SVG at 512 px with skia, downsamples each ICO size separately with
 LANCZOS (never an upscale, never a chain of preview resizes) and writes
-Resources/StarTooth.ico plus docs/icon.png. Follows
-the slohmaier.com app icon template.
+Resources/StarTooth.ico plus docs/icon.png. Follows the slohmaier.com app
+icon template.
 """
 
 from __future__ import annotations

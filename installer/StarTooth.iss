@@ -2,8 +2,8 @@
 ;
 ; Standard wizard: Welcome / License / Directory / StartMenu / Tasks / Ready / Finish.
 ;
-; Adapted from the installers of earlier apps in this family, minus everything they
-; carry for their uiAccess / assistive-technology nature: no AT registration, no
+; Adapted from an earlier installer of this app family, minus everything that one
+; carries for its uiAccess / assistive-technology nature: no AT registration, no
 ; uiAccess launch dance, no Program-Files-mandated location. StarTooth is an ordinary
 ; tray tool.
 ;
@@ -76,7 +76,6 @@ WizardStyle=modern
 ; on the command line: /Ssigntool= only DEFINES a tool named "signtool", and a
 ; definition with no SignTool= reference is inert. That is how a signed
 ; StarTooth.exe once ended up inside a completely unsigned Setup.exe.
-;
 #ifdef SignSetup
 SignTool=signtool
 SignedUninstaller=yes
