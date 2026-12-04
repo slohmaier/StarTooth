@@ -1,6 +1,7 @@
 using StarTooth.Resources;
 using Windows.Devices.Bluetooth;
 using Windows.Devices.Enumeration;
+using Windows.Devices.Bluetooth.GenericAttributeProfile;
 
 namespace StarTooth.Bluetooth;
 
@@ -29,11 +30,20 @@ internal static class LowEnergyBluetooth
                 if (device is null)
                     continue;
 
+                ulong address = device.BluetoothAddress;
+                string name = string.IsNullOrWhiteSpace(device.Name) ? info.Name : device.Name;
+
+                // A device we hold open is already the object that keeps the link alive; a second
+                // handle per poll would leak one WinRT object every fifteen seconds.
+                BluetoothLEDevice statusSource = Held.TryGetValue(address, out BluetoothLEDevice? held)
+                    ? held
+                    : device;
+
                 entries.Add(new BluetoothEntry
                 {
-                    Address = device.BluetoothAddress,
-                    Name = string.IsNullOrWhiteSpace(device.Name) ? info.Name : device.Name,
-                    IsConnected = device.ConnectionStatus == BluetoothConnectionStatus.Connected,
+                    Address = address,
+                    Name = name,
+                    IsConnected = statusSource.ConnectionStatus == BluetoothConnectionStatus.Connected,
                     Kind = DeviceKind.LowEnergy,
                 });
             }
@@ -43,8 +53,13 @@ internal static class LowEnergyBluetooth
             }
             finally
             {
-                if (device is not null && !Held.ContainsKey(device.BluetoothAddress))
+                // Dispose the fresh handle whenever it is not the one stored in Held.
+                if (device is not null &&
+                    !(Held.TryGetValue(device.BluetoothAddress, out BluetoothLEDevice? kept)
+                      && ReferenceEquals(kept, device)))
+                {
                     device.Dispose();
+                }
             }
         }
 
@@ -64,8 +79,8 @@ internal static class LowEnergyBluetooth
             ?? throw new InvalidOperationException(Strings.ErrorDeviceUnreachable);
 
         // Requesting the services is what triggers the actual connection attempt.
-        var result = await device.GetGattServicesAsync(BluetoothCacheMode.Uncached);
-        if (result.Status != Windows.Devices.Bluetooth.GenericAttributeProfile.GattCommunicationStatus.Success)
+        GattDeviceServicesResult result = await device.GetGattServicesAsync(BluetoothCacheMode.Uncached);
+        if (result.Status != GattCommunicationStatus.Success)
         {
             device.Dispose();
             throw new InvalidOperationException(Strings.ErrorGattFailed(result.Status.ToString()));
@@ -74,5 +89,13 @@ internal static class LowEnergyBluetooth
         if (Held.Remove(address, out BluetoothLEDevice? previous))
             previous.Dispose();
         Held[address] = device;
+    }
+
+    /// <summary>Releases the links this process kept alive; called when the app exits.</summary>
+    internal static void DisposeHeld()
+    {
+        foreach (BluetoothLEDevice device in Held.Values)
+            device.Dispose();
+        Held.Clear();
     }
 }

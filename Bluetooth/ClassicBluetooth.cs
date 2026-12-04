@@ -38,6 +38,24 @@ internal static class ClassicBluetooth
         return radios;
     }
 
+    /// <summary>True when at least one local Bluetooth radio is present and enabled.</summary>
+    internal static bool HasRadio
+    {
+        get
+        {
+            List<IntPtr> radios = OpenRadios();
+            try
+            {
+                return radios.Count > 0;
+            }
+            finally
+            {
+                foreach (IntPtr hRadio in radios)
+                    CloseHandle(hRadio);
+            }
+        }
+    }
+
     /// <summary>All remembered (paired) devices across all radios.</summary>
     internal static List<BluetoothEntry> ListPaired()
     {
@@ -113,6 +131,7 @@ internal static class ClassicBluetooth
         uint flags = connect ? BLUETOOTH_SERVICE_ENABLE : BLUETOOTH_SERVICE_DISABLE;
         var errors = new List<string>();
         bool found = false;
+        int succeeded = 0;
 
         foreach (IntPtr hRadio in OpenRadios())
         {
@@ -130,7 +149,9 @@ internal static class ClassicBluetooth
                 {
                     Guid guid = service;
                     uint result = BluetoothSetServiceState(hRadio, ref info, ref guid, flags);
-                    if (result != ERROR_SUCCESS)
+                    if (result == ERROR_SUCCESS)
+                        succeeded++;
+                    else
                         errors.Add($"{guid}: {new System.ComponentModel.Win32Exception((int)result).Message}");
                 }
             }
@@ -140,9 +161,12 @@ internal static class ClassicBluetooth
             }
         }
 
+        // A device usually exposes several profiles and Windows often refuses some of them while
+        // the link comes up anyway. Only report a failure when nothing at all could be toggled --
+        // claiming failure over a device that is now connected is the worse outcome.
         if (!found)
             throw new InvalidOperationException(Strings.ErrorNoServices);
-        if (errors.Count > 0)
+        if (succeeded == 0)
             throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
     }
 

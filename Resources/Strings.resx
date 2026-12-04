@@ -63,6 +63,26 @@
     <value>No paired devices found</value>
     <comment>Shown instead of the device list when nothing is paired.</comment>
   </data>
+  <data name="Menu.RadioOff" xml:space="preserve">
+    <value>Bluetooth is turned off</value>
+    <comment>Replaces "No paired devices" when the radio is off; the pairings still exist.</comment>
+  </data>
+  <data name="Menu.NoAdapter" xml:space="preserve">
+    <value>No Bluetooth adapter found</value>
+    <comment>Replaces "No paired devices" when the machine has no Bluetooth radio.</comment>
+  </data>
+  <data name="Menu.OpenBluetoothSettings" xml:space="preserve">
+    <value>Open &amp;Bluetooth settings</value>
+    <comment>Opens the Bluetooth page of the Windows Settings app. Ampersand marks the access key.</comment>
+  </data>
+  <data name="Menu.OpenBluetoothSettingsDescription" xml:space="preserve">
+    <value>Opens the Bluetooth page in Windows Settings.</value>
+    <comment>Screen reader description of the entry above.</comment>
+  </data>
+  <data name="Menu.Help" xml:space="preserve">
+    <value>&amp;Help and release notes</value>
+    <comment>Opens the project page. Ampersand marks the access key.</comment>
+  </data>
   <data name="Menu.OtherDevices" xml:space="preserve">
     <value>Other devices</value>
     <comment>Heading above the non-starred devices. Only shown once a favorite exists.</comment>
@@ -129,6 +149,22 @@
   <data name="Tray.Disconnecting" xml:space="preserve">
     <value>StarTooth – disconnecting {0}…</value>
     <comment>Tray tooltip. Windows truncates this at 63 characters.</comment>
+  </data>
+  <data name="Tray.Idle" xml:space="preserve">
+    <value>StarTooth – no device connected</value>
+    <comment>Tray tooltip. Windows truncates this at 63 characters.</comment>
+  </data>
+  <data name="Tray.ConnectedOne" xml:space="preserve">
+    <value>StarTooth – {0} connected</value>
+    <comment>Tray tooltip, one connected device. Windows truncates this at 63 characters.</comment>
+  </data>
+  <data name="Tray.ConnectedMany" xml:space="preserve">
+    <value>StarTooth – {0} devices connected: {1}</value>
+    <comment>Tray tooltip, several connected devices. {0} is the count, {1} the names.</comment>
+  </data>
+  <data name="Tray.Scanning" xml:space="preserve">
+    <value>StarTooth – searching for devices…</value>
+    <comment>Tray tooltip while a manual refresh runs.</comment>
   </data>
 
   <data name="Notify.ConnectingTitle" xml:space="preserve">

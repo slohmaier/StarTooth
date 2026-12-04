@@ -39,7 +39,7 @@ AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}/releases
 AppCopyright=Copyright (C) 2026 Stefan Lohmaier
 
-DefaultDirName={autopf}\{#MyAppName}
+DefaultDirName={localappdata}\Programs\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=no
 DisableDirPage=no
@@ -48,11 +48,12 @@ DisableWelcomePage=no
 DisableFinishedPage=no
 AllowNoIcons=yes
 
-; Per-machine install: all-users Start Menu entry and a clean Programs & Features
-; uninstall. No uiAccess here, so Program Files is a convention, not a requirement.
-PrivilegesRequired=admin
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+; Per-user install: no UAC prompt for a tray tool, and the Start Menu entry,
+; desktop shortcut and autostart entry all belong to the installing user.
+; ArchitecturesAllowed covers both payloads the build ships (x64 and ARM64).
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible or arm64
+ArchitecturesInstallIn64BitMode=x64compatible or arm64
 
 ; A running instance is closed by the installer in [Code] PrepareToInstall, so the user
 ; never sees a "please close the application" prompt.
@@ -78,6 +79,10 @@ WizardStyle=modern
 ; StarTooth.exe once ended up inside a completely unsigned Setup.exe.
 #ifdef SignSetup
 SignTool=signtool
+; Certum allows roughly one login per 30-45 s. The uninstaller signing is a
+; second login right after Setup.exe, so retry instead of failing the compile.
+SignToolRetryCount=10
+SignToolRetryDelay=45000
 SignedUninstaller=yes
 #endif
 
@@ -91,8 +96,10 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-; Self-contained single-file build produced by build_installer.ps1 (already signed).
-Source: "payload\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+; Two self-contained single-file builds produced by build_installer.ps1 (each already signed).
+; PE cannot carry both architectures in one file, so Setup picks the matching payload.
+Source: "payload\x64\{#MyAppExeName}";   DestDir: "{app}"; Flags: ignoreversion; Check: not IsArm64
+Source: "payload\arm64\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion; Check: IsArm64
 Source: "..\LICENSE";              DestDir: "{app}"; DestName: "LICENSE.txt";   Flags: ignoreversion
 Source: "..\README.md";            DestDir: "{app}"; DestName: "README.txt";    Flags: ignoreversion
 Source: "..\CHANGELOG.md";         DestDir: "{app}"; DestName: "CHANGELOG.txt"; Flags: ignoreversion
@@ -100,7 +107,7 @@ Source: "..\CHANGELOG.md";         DestDir: "{app}"; DestName: "CHANGELOG.txt"; 
 [Icons]
 Name: "{group}\{#MyAppName}";                       Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
-Name: "{commondesktop}\{#MyAppName}";               Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{userdesktop}\{#MyAppName}";                 Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
 ; runasoriginaluser drops the installer's elevated token back to the logged-in user before
@@ -113,6 +120,13 @@ Filename: "{cmd}"; Parameters: "/C taskkill /F /IM {#MyAppExeName} 2>nul"; \
     Flags: runhidden; RunOnceId: "KillStarTooth"
 
 [Code]
+// Picks the payload in [Files]. Inno 6.3+ reports the machine architecture, not the
+// architecture of the 32-bit Setup.exe that is asking.
+function IsArm64: Boolean;
+begin
+  Result := ProcessorArchitecture = paArm64;
+end;
+
 // Close any running StarTooth so its files aren't locked during install. It is a plain tray
 // app with no IPC channel, so a force-kill is the only lever; nothing is lost but the tray icon.
 procedure CloseRunningInstance;
@@ -131,8 +145,8 @@ begin
 end;
 
 // On uninstall, drop the app-managed autostart entry if it points here, so Windows does not
-// try to launch a deleted binary at the next sign-in. Best-effort: under an elevated uninstall
-// this touches the elevated user's hive, which is the right one on a single-user machine.
+// try to launch a deleted binary at the next sign-in. The install is per-user, so HKCU is the
+// installing user's own hive.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then

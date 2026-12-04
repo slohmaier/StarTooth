@@ -13,6 +13,12 @@ internal static class Strings
         new("StarTooth.Resources.Strings", typeof(Strings).Assembly);
 
     internal static string MenuNoDevices => Get("Menu.NoDevices");
+    internal static string MenuRadioOff => Get("Menu.RadioOff");
+    internal static string MenuNoAdapter => Get("Menu.NoAdapter");
+    internal static string MenuOpenBluetoothSettings => Get("Menu.OpenBluetoothSettings");
+    internal static string MenuOpenBluetoothSettingsDescription =>
+        Get("Menu.OpenBluetoothSettingsDescription");
+    internal static string MenuHelp => Get("Menu.Help");
     internal static string MenuOtherDevices => Get("Menu.OtherDevices");
     internal static string MenuManageFavorites => Get("Menu.ManageFavorites");
     internal static string MenuSettings => Get("Menu.Settings");
@@ -44,6 +50,11 @@ internal static class Strings
 
     internal static string TrayConnecting(string name) => Format("Tray.Connecting", name);
     internal static string TrayDisconnecting(string name) => Format("Tray.Disconnecting", name);
+    internal static string TrayIdle => Get("Tray.Idle");
+    internal static string TrayConnectedOne(string name) => Format("Tray.ConnectedOne", name);
+    internal static string TrayConnectedMany(int count, string names) =>
+        Format("Tray.ConnectedMany", count, names);
+    internal static string TrayScanning => Get("Tray.Scanning");
 
     internal static string ErrorConnectTitle => Get("Error.ConnectTitle");
     internal static string ErrorDisconnectTitle => Get("Error.DisconnectTitle");

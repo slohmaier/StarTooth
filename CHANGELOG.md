@@ -4,9 +4,34 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- The tray tooltip names the connected device ("StarTooth – OpenFit by Shokz connected"), so the
+  state is readable without opening the menu.
+- The menu distinguishes "nothing paired" from "Bluetooth is turned off" and "no Bluetooth adapter",
+  and offers to open the Bluetooth settings when the radio is off.
+- "Help and release notes" plus the running version at the bottom of the menu.
+- A native ARM64 build; the installer carries it alongside the x64 build and picks the matching one.
+
 ### Changed
 - New app icon in the shared slohmaier.com style: the white-bordered navy tile with the star and
   the Bluetooth rune inside. Tray, taskbar, window titles and the installer all show the same mark.
+- The installer installs per user, so there is no administrator prompt. Start Menu entry, desktop
+  shortcut and autostart entry all belong to the signed-in user.
+- A second launch exits instead of adding a second tray icon.
+- A connection attempt that toggles at least one of a device's services now reports success, even
+  when Windows refuses another profile of the same device.
+- Notifications are attributed to StarTooth instead of an anonymous host.
+
+### Fixed
+- Bluetooth LE devices no longer leak a system object on every refresh, and the links StarTooth
+  keeps alive are released when it exits.
+- The menu no longer rebuilds itself and allocates a new font every fifteen seconds when nothing
+  changed.
+- StarTooth starts even when its data folder cannot be created (read-only or redirected profile).
+
+### Notes
+- If 1.0.0 was installed for all users, uninstall it once before installing this version: the
+  install scope changed from per-machine to per-user.
 
 ## [1.0.0] - 2026-08-19
 

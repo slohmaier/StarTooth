@@ -22,45 +22,72 @@ internal sealed class Settings
         Converters = { new JsonStringEnumConverter() },
     };
 
+    /// <summary>Null when the profile directory is not writable; changes then last for the session.</summary>
+    [JsonIgnore]
+    private readonly string? _path;
+
+    /// <summary>Parameterless for the serializer; it never touches the disk.</summary>
+    public Settings()
+    {
+        _path = null;
+    }
+
+    internal Settings(string? path)
+    {
+        _path = path;
+    }
+
     /// <summary>Culture name, or empty to follow the Windows display language.</summary>
     public string Language { get; set; } = string.Empty;
 
     public ThemeMode Theme { get; set; } = ThemeMode.System;
 
-    [JsonIgnore]
-    internal static string FilePath
-    {
-        get
-        {
-            string dir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "StarTooth");
-            Directory.CreateDirectory(dir);
-            return Path.Combine(dir, "settings.json");
-        }
-    }
+    internal static string DefaultDirectory() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "StarTooth");
 
-    internal static Settings Load()
+    private static string? DefaultPath()
     {
         try
         {
-            string path = FilePath;
+            string directory = DefaultDirectory();
+            Directory.CreateDirectory(directory);
+            return Path.Combine(directory, "settings.json");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    internal static Settings Load() => Load(DefaultPath());
+
+    internal static Settings Load(string? path)
+    {
+        if (path is null)
+            return new Settings((string?)null);
+
+        try
+        {
             if (!File.Exists(path))
-                return new Settings();
+                return new Settings(path);
             return JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), JsonOptions)
-                   ?? new Settings();
+                   ?? new Settings(path);
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
             // Unreadable settings fall back to the defaults rather than blocking startup.
-            return new Settings();
+            return new Settings(path);
         }
     }
 
     internal void Save()
     {
+        if (_path is null)
+            return;
+
         try
         {
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, JsonOptions));
+            File.WriteAllText(_path, JsonSerializer.Serialize(this, JsonOptions));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

@@ -97,6 +97,13 @@ function Invoke-CertumSign {
 
     & $script:ssign $Path   # sign a single file (no flags: ssign signs in place
                             # and adds chain + RFC3161 timestamp itself)
+    if ($LASTEXITCODE -eq 0) { return }
+
+    # Certum accepts roughly one login per 30-45 seconds. Two payloads plus the
+    # installer can trip that, so wait once and retry before failing the build.
+    Write-Host "  ssign failed (exit $LASTEXITCODE); retrying after the login window..." -ForegroundColor Yellow
+    Start-Sleep -Seconds 45
+    & $script:ssign $Path
     if ($LASTEXITCODE -ne 0) { throw "ssign failed on $Path (exit $LASTEXITCODE)." }
 }
 
@@ -124,22 +131,34 @@ Write-Host "  display version: $version"
 Write-Host "  numeric version: $numeric"
 
 # --- 1. publish --------------------------------------------------------------
+$payloadX64 = Join-Path $payloadDir 'x64'
+$payloadArm64 = Join-Path $payloadDir 'arm64'
+
 if (-not $SkipPublish) {
     Get-Process StarTooth -ErrorAction SilentlyContinue | Stop-Process -Force
     if (Test-Path $payloadDir) { Remove-Item $payloadDir -Recurse -Force }
 
-    Write-Host "Publishing self-contained single-file exe..." -ForegroundColor Cyan
-    dotnet publish $csproj -c Release -p:PublishSingleFile=true -o $payloadDir --nologo
-    if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
+    # Two payloads, one installer: PE has no fat binary, so Setup.exe picks the
+    # matching one at install time (see IsArm64 in StarTooth.iss).
+    foreach ($target in @(
+        @{ Rid = 'win-x64';   Dir = $payloadX64 },
+        @{ Rid = 'win-arm64'; Dir = $payloadArm64 }
+    )) {
+        Write-Host "Publishing $($target.Rid)..." -ForegroundColor Cyan
+        dotnet publish $csproj -c Release -p:PublishSingleFile=true -r $target.Rid -o $target.Dir --nologo
+        if ($LASTEXITCODE -ne 0) { throw "dotnet publish ($($target.Rid)) failed" }
+    }
 }
 
-$payloadExe = Join-Path $payloadDir 'StarTooth.exe'
-if (-not (Test-Path $payloadExe)) { throw "Payload missing: $payloadExe" }
+$payloads = @($payloadX64, $payloadArm64) | ForEach-Object { Join-Path $_ 'StarTooth.exe' }
+foreach ($p in $payloads) { if (-not (Test-Path $p)) { throw "Payload missing: $p" } }
 
-# --- 2. sign the exe ---------------------------------------------------------
+# --- 2. sign the exes ---------------------------------------------------------
 if (-not $SkipSign) {
-    Write-Host "Signing StarTooth.exe..." -ForegroundColor Cyan
-    Invoke-CertumSign -Path $payloadExe
+    foreach ($p in $payloads) {
+        Write-Host "Signing $p..." -ForegroundColor Cyan
+        Invoke-CertumSign -Path $p
+    }
 }
 
 # --- 3. compile the installer ------------------------------------------------

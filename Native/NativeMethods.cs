@@ -4,7 +4,11 @@ namespace StarTooth;
 
 internal static partial class NativeMethods
 {
-    [LibraryImport("user32.dll", EntryPoint = "DestroyIcon")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    internal static partial bool DestroyIcon(IntPtr hIcon);
+    /// <summary>
+    /// Attributes our notifications to this app instead of an anonymous host process.
+    /// Errors are ignored: worst case the toast is unattributed, which is the old behaviour.
+    /// </summary>
+    [LibraryImport("shell32.dll")]
+    internal static partial int SetCurrentProcessExplicitAppUserModelID(
+        [MarshalAs(UnmanagedType.LPWStr)] string appId);
 }

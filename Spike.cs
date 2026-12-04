@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using StarTooth.Bluetooth;
 
+#if DEBUG
 namespace StarTooth;
 
 /// <summary>
@@ -37,10 +38,30 @@ internal static partial class Spike
     internal static int RenderDialog(string outputPath)
     {
         AttachConsole(ATTACH_PARENT_PROCESS);
-        var devices = ClassicBluetooth.ListPaired();
-        using var form = new FavoritesForm(devices, new Favorites());
-        form.Text += $"  [{CultureInfo.CurrentUICulture.Name}]";
-        CaptureWindow(form, outputPath);
+
+        // Demo data, not the local machine: the picture in the docs must not depend on which
+        // devices happen to be paired here.
+        List<BluetoothEntry> devices = DemoDevices();
+        string directory = Path.Combine(
+            Path.GetTempPath(), "StarTooth-render-" + Guid.NewGuid().ToString("N"));
+
+        var favorites = new Favorites(directory);
+        foreach (BluetoothEntry device in devices.Where(d => DemoStarred.Contains(d.Address)))
+            favorites.SetFavorite(device.Key, true);
+
+        using (var form = new FavoritesForm(devices, favorites))
+        {
+            form.Text += $"  [{CultureInfo.CurrentUICulture.Name}]";
+            CaptureWindow(form, outputPath);
+        }
+
+        try
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
 
         Console.WriteLine(
             $"Theme: {(Theme.IsDark ? "dark" : "light")}, " +
@@ -56,18 +77,10 @@ internal static partial class Spike
     {
         AttachConsole(ATTACH_PARENT_PROCESS);
 
-        var devices = new List<BluetoothEntry>
-        {
-            Fake(0x001122334455, "Shokz OpenFit", connected: true),
-            Fake(0x00AABBCCDDEE, "HyperBraille", connected: false),
-            Fake(0x001100110011, "Soundcore Space A40", connected: false),
-            Fake(0x002200220022, "HyperFlat-76", connected: true),
-        };
-        var starred = new HashSet<ulong> { 0x001122334455, 0x00AABBCCDDEE };
+        List<BluetoothEntry> devices = DemoDevices();
         var activity = new Dictionary<ulong, DeviceActivity>
         {
-            [0x001100110011] = DeviceActivity.Connecting,
-            [0x002200220022] = DeviceActivity.Disconnecting,
+            [0x000000000004] = DeviceActivity.Connecting,
         };
 
         using var menu = new ContextMenuStrip
@@ -77,12 +90,21 @@ internal static partial class Spike
         };
         menu.Items.AddRange(DeviceMenuBuilder.Build(
             devices,
-            d => starred.Contains(d.Address),
+            BluetoothState.Ready,
+            d => DemoStarred.Contains(d.Address),
             d => activity.GetValueOrDefault(d.Address, DeviceActivity.None),
-            _ => { }).ToArray());
+            _ => { },
+            () => { }).ToArray());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem(StarTooth.Resources.Strings.MenuManageFavorites));
+        menu.Items.Add(new ToolStripMenuItem(StarTooth.Resources.Strings.MenuSettings));
         menu.Items.Add(new ToolStripMenuItem(StarTooth.Resources.Strings.MenuRefresh));
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(new ToolStripMenuItem(StarTooth.Resources.Strings.MenuHelp));
+        menu.Items.Add(new ToolStripMenuItem($"StarTooth {TrayApplicationContext.VersionText}")
+        {
+            Enabled = false,
+        });
         menu.Items.Add(new ToolStripMenuItem(StarTooth.Resources.Strings.MenuExit));
 
         menu.Show(new Point(0, 0));
@@ -101,6 +123,25 @@ internal static partial class Spike
         }
         return 0;
     }
+
+    /// <summary>Devices used by the render commands, so the docs do not depend on real hardware.</summary>
+    private static readonly HashSet<ulong> DemoStarred =
+    [
+        0x000000000003,
+        0x000000000006,
+        0x000000000007,
+    ];
+
+    private static List<BluetoothEntry> DemoDevices() =>
+    [
+        Fake(0x000000000001, "HyperBraille", connected: false),
+        Fake(0x000000000002, "HyperFlat-76", connected: false),
+        Fake(0x000000000003, "LE-SLOqcUltra", connected: true),
+        Fake(0x000000000004, "LIFT", connected: false),
+        Fake(0x000000000005, "MX Anywhere 3S", connected: false),
+        Fake(0x000000000006, "OpenFit by Shokz", connected: true),
+        Fake(0x000000000007, "Soundcore Space A40", connected: true),
+    ];
 
     private static BluetoothEntry Fake(ulong address, string name, bool connected) => new()
     {
@@ -206,3 +247,4 @@ internal static partial class Spike
         return ulong.Parse(text, CultureInfo.InvariantCulture);
     }
 }
+#endif

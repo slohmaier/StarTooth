@@ -23,17 +23,38 @@ internal static class DeviceMenuBuilder
     /// </summary>
     private const string StarNone = " ";
 
+    /// <summary>
+    /// One bold font for every connected entry, created once. Assigning a fresh Font per item and
+    /// per rebuild would allocate a GDI+ object that ToolStripItem never disposes.
+    /// </summary>
+    private static Font? _bold;
+
+    private static Font Bold => _bold ??= new Font(SystemFonts.MenuFont!, FontStyle.Bold);
+
     internal static List<ToolStripItem> Build(
         IReadOnlyList<BluetoothEntry> devices,
+        BluetoothState state,
         Func<BluetoothEntry, bool> isFavorite,
         Func<BluetoothEntry, DeviceActivity> activityOf,
-        Action<BluetoothEntry> onActivate)
+        Action<BluetoothEntry> onActivate,
+        Action onOpenBluetoothSettings)
     {
         var items = new List<ToolStripItem>();
 
         if (devices.Count == 0)
         {
-            items.Add(new ToolStripMenuItem(Strings.MenuNoDevices) { Enabled = false });
+            items.Add(new ToolStripMenuItem(EmptyMessage(state)) { Enabled = false });
+
+            // With the radio off, "no paired devices" is false -- the pairings are still there.
+            if (state is BluetoothState.RadioOff or BluetoothState.NoAdapter)
+            {
+                items.Add(new ToolStripMenuItem(
+                    Strings.MenuOpenBluetoothSettings, null, (_, _) => onOpenBluetoothSettings())
+                {
+                    AccessibleDescription = Strings.MenuOpenBluetoothSettingsDescription,
+                });
+            }
+
             return items;
         }
 
@@ -61,6 +82,13 @@ internal static class DeviceMenuBuilder
 
         return items;
     }
+
+    private static string EmptyMessage(BluetoothState state) => state switch
+    {
+        BluetoothState.RadioOff => Strings.MenuRadioOff,
+        BluetoothState.NoAdapter => Strings.MenuNoAdapter,
+        _ => Strings.MenuNoDevices,
+    };
 
     private static ToolStripMenuItem CreateItem(
         BluetoothEntry device,
@@ -99,7 +127,7 @@ internal static class DeviceMenuBuilder
         };
 
         if (device.IsConnected && !busy)
-            item.Font = new Font(item.Font, FontStyle.Bold);
+            item.Font = Bold;
 
         item.Click += (_, _) => onActivate(device);
         return item;

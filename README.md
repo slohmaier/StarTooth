@@ -15,15 +15,19 @@ grouped below under "Other devices".
 Grab the latest build from the [Releases](https://github.com/slohmaier/StarTooth/releases) page. Two
 forms, both self-contained - no .NET runtime to install:
 
-- **Installer** (`StarTooth-Setup-<version>.exe`) - Start Menu entry, optional desktop icon,
-  clean uninstall via Programs & Features.
+- **Installer** (`StarTooth-Setup-<version>.exe`) - installs for the current user only, so there
+  is no administrator prompt. Start Menu entry, optional desktop icon, clean uninstall via
+  Programs & Features. The one installer carries both the x64 and the ARM64 build.
 - **Portable** (`StarTooth.exe`) - a single file, just run it. Nothing is written outside
   `%APPDATA%\StarTooth` (settings and favourites) and, if you enable autostart, the registry Run
   key.
 
-Requires 64-bit Windows 10 build 19041 or newer. Both files are Authenticode-signed; the signing
-certificate is a personal development cert, so Windows SmartScreen may still show a warning on
-machines that do not trust it - choose "More info → Run anyway".
+Requires Windows 10 build 19041 or newer, x64 or ARM64. Both files are Authenticode-signed, but
+not with an extended-validation certificate, so SmartScreen may still warn on a machine that has
+not seen the app before - choose "More info → Run anyway".
+
+Only one copy runs at a time: a second launch joins nothing and exits, so you never get two tray
+icons.
 
 ## Usage
 
@@ -33,6 +37,7 @@ machines that do not trust it - choose "More info → Run anyway".
 | Click or press Enter on a device | Connect or disconnect it |
 | "Manage Favorites…" | Dialog for starring devices |
 | "Settings…" | Language, colour mode, autostart |
+| "Help and release notes" | Opens the project page |
 
 Every entry carries an indicator for its state:
 
@@ -48,6 +53,10 @@ As long as no device is starred, the list stays flat and ungrouped.
 A connection attempt, its result and any failure are also reported as a Windows notification. This
 is necessary because activating an entry closes the menu, so the menu itself cannot show the
 progress.
+
+The tray tooltip names the connected device, so the one question that needs no menu - "is my
+headset connected?" - is answered by hovering. When the list is empty, the menu distinguishes
+"nothing paired" from "Bluetooth is turned off" and offers to open the Bluetooth settings.
 
 ### Accessibility
 
@@ -140,6 +149,7 @@ light or dark in the [settings](#settings). WinForms menus stay light regardless
 | `Native/BluetoothApis.cs` | P/Invoke into `bthprops.cpl` (radios, devices, `BluetoothSetServiceState`) |
 | `Bluetooth/ClassicBluetooth.cs` | List and connect Classic devices |
 | `Bluetooth/LowEnergyBluetooth.cs` | BLE via WinRT |
+| `Bluetooth/BluetoothStateProbe.cs` | Distinguishes "nothing paired" from "radio off" and "no adapter" |
 | `Bluetooth/DeviceService.cs` | Merges and caches both lists |
 | `Favorites.cs` | Stars, stored in `%APPDATA%\StarTooth\favorites.json` |
 | `FavoritesForm.cs` | Accessible dialog for assigning stars |
@@ -152,6 +162,8 @@ light or dark in the [settings](#settings). WinForms menus stay light regardless
 | `Resources/Strings*.resx`, `Resources/Strings.cs` | Translations and typed access to them |
 | `Spike.cs` | Diagnostic and render commands (`--list`, `--render-*`), not part of the UI |
 | `Resources/StarTooth.svg`, `tools/make-icons.py` | Icon source and its generator (see [Icon](#icon)) |
+| `tests/StarTooth.Tests` | xUnit tests, no hardware required |
+| `.github/workflows/build.yml` | CI: Release build plus tests on every push and PR |
 
 Windows offers no general "connect" API. For Classic devices StarTooth therefore toggles all of a
 device's installed services on or off through `BluetoothSetServiceState`, which triggers the
@@ -166,6 +178,17 @@ dotnet build
 ```
 
 Requires the .NET 9 SDK and Windows 10 build 19041 or newer.
+
+### Tests
+
+```powershell
+dotnet test tests\StarTooth.Tests\StarTooth.Tests.csproj
+```
+
+xUnit, no hardware needed: favourites persistence (including a corrupt file and an unwritable
+profile directory), settings defaults, resx key parity between English and German, the device menu
+states and grouping, the address formatting, and the embedded icon frames. The same commands run in
+GitHub Actions on every push and pull request.
 
 ### Icon
 
@@ -183,9 +206,10 @@ is also what `TrayIcons` hands to the tray and every dialog.
 
 ### Packaging
 
-`installer/build_installer.ps1` produces the release artifacts: it publishes a self-contained
-single-file `StarTooth.exe` (win-x64, no trimming), signs it with the dev certificate, compiles the
-[Inno Setup](https://jrsoftware.org/isinfo.php) installer around it, and signs that too.
+`installer/build_installer.ps1` produces the release artifacts: it publishes two self-contained
+single-file builds (win-x64 and win-arm64, no trimming), signs both with the Certum cloud
+certificate via `ssign`, compiles the [Inno Setup](https://jrsoftware.org/isinfo.php) installer
+around them, and lets ISCC sign Setup.exe and the uninstaller while it compiles.
 
 ```powershell
 installer\build_installer.ps1              # full build, signed
@@ -198,7 +222,11 @@ The German localisation is bundled into the single file, so the portable exe is 
 
 ### Diagnostics
 
+These commands exist in **debug builds only**; the shipped binary is not a diagnostic tool. `--lang`
+works everywhere.
+
 ```powershell
+dotnet build
 StarTooth.exe --list                      # list paired Classic devices
 StarTooth.exe --connect AA:BB:CC:DD:EE:FF # test connecting
 StarTooth.exe --disconnect AA:BB:CC:DD:EE:FF
@@ -208,6 +236,12 @@ StarTooth.exe --render-menu <file.png>    # write the menu in all states as PNG,
                                           # print the screen reader texts to the console
 StarTooth.exe --render-settings <file.png>
 ```
+
+The `--render-*` commands use a fixed synthetic device list, so the output does not depend on which
+devices happen to be paired, and the screenshots in this README can be regenerated anywhere.
+
+`--render-icon` stops at 128 px: that is the largest frame .NET's `Icon(Stream, Size)` resolves. The
+256 px frame is only read by Explorer, which parses the `.ico` itself.
 
 The renders are good for layout and text, **not for background colours**: `DrawToBitmap` draws the
 window background dark even when `BackColor` is white and `Application.ColorMode` is `Classic`.

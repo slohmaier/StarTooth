@@ -63,6 +63,26 @@
     <value>Keine gekoppelten Geräte gefunden</value>
     <comment>„Gekoppelt“ ist der Begriff der deutschen Windows-Oberfläche, nicht „gepairt“.</comment>
   </data>
+  <data name="Menu.RadioOff" xml:space="preserve">
+    <value>Bluetooth ist ausgeschaltet</value>
+    <comment>Ersetzt „Keine gekoppelten Geräte“ bei ausgeschaltetem Funk; die Kopplungen bleiben bestehen.</comment>
+  </data>
+  <data name="Menu.NoAdapter" xml:space="preserve">
+    <value>Kein Bluetooth-Adapter gefunden</value>
+    <comment>Ersetzt „Keine gekoppelten Geräte“, wenn der Rechner keinen Bluetooth-Funk hat.</comment>
+  </data>
+  <data name="Menu.OpenBluetoothSettings" xml:space="preserve">
+    <value>&amp;Bluetooth-Einstellungen öffnen</value>
+    <comment>Öffnet die Bluetooth-Seite der Windows-Einstellungen. Das &amp; markiert die Zugriffstaste.</comment>
+  </data>
+  <data name="Menu.OpenBluetoothSettingsDescription" xml:space="preserve">
+    <value>Öffnet die Bluetooth-Seite in den Windows-Einstellungen.</value>
+    <comment>Screenreader-Beschreibung des Eintrags darüber.</comment>
+  </data>
+  <data name="Menu.Help" xml:space="preserve">
+    <value>&amp;Hilfe und Versionshinweise</value>
+    <comment>Öffnet die Projektseite. Das &amp; markiert die Zugriffstaste.</comment>
+  </data>
   <data name="Menu.OtherDevices" xml:space="preserve">
     <value>Weitere Geräte</value>
   </data>
@@ -126,6 +146,22 @@
   <data name="Tray.Disconnecting" xml:space="preserve">
     <value>StarTooth – {0} wird getrennt…</value>
     <comment>QuickInfo im Infobereich. Windows kürzt nach 63 Zeichen.</comment>
+  </data>
+  <data name="Tray.Idle" xml:space="preserve">
+    <value>StarTooth – kein Gerät verbunden</value>
+    <comment>QuickInfo im Infobereich. Windows kürzt nach 63 Zeichen.</comment>
+  </data>
+  <data name="Tray.ConnectedOne" xml:space="preserve">
+    <value>StarTooth – {0} verbunden</value>
+    <comment>QuickInfo im Infobereich bei einem verbundenen Gerät. Windows kürzt nach 63 Zeichen.</comment>
+  </data>
+  <data name="Tray.ConnectedMany" xml:space="preserve">
+    <value>StarTooth – {0} Geräte verbunden: {1}</value>
+    <comment>QuickInfo im Infobereich bei mehreren Geräten. {0} ist die Anzahl, {1} die Namen.</comment>
+  </data>
+  <data name="Tray.Scanning" xml:space="preserve">
+    <value>StarTooth – Suche nach Geräten…</value>
+    <comment>QuickInfo im Infobereich während einer manuellen Aktualisierung.</comment>
   </data>
 
   <data name="Notify.ConnectingTitle" xml:space="preserve">

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using Microsoft.Win32;
 using StarTooth.Bluetooth;
@@ -10,6 +11,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
 {
     /// <summary>The product name is a proper noun and stays untranslated.</summary>
     private const string AppName = "StarTooth";
+
+    private const string HelpUrl = "https://github.com/slohmaier/StarTooth#readme";
 
     private const int BalloonTimeoutMs = 5000;
 
@@ -46,8 +49,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         // Rebuilding while the menu is on screen would yank the items out from under the pointer
         // and out from under a screen reader's cursor. It is rebuilt on opening anyway.
-        _devices.Updated += () => _menu.BeginInvoke(() =>
+        _devices.Updated += () => OnUi(() =>
         {
+            UpdateTrayText();
             if (!_menu.Visible)
                 BuildMenu();
         });
@@ -97,6 +101,33 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             // A failed poll is not actionable; the next tick tries again.
         }
+        finally
+        {
+            OnUi(UpdateTrayText);
+        }
+    }
+
+    /// <summary>
+    /// Runs UI work on the window thread. Before the menu has a handle there is nothing to post to
+    /// and the caller is necessarily the UI thread, so the action runs directly.
+    /// </summary>
+    private void OnUi(Action action)
+    {
+        if (_menu.IsHandleCreated && _menu.InvokeRequired)
+        {
+            try
+            {
+                _menu.BeginInvoke(action);
+            }
+            catch (ObjectDisposedException)
+            {
+                // Shutting down; nothing left to refresh.
+            }
+        }
+        else
+        {
+            action();
+        }
     }
 
     private void BuildMenu()
@@ -105,15 +136,52 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         _menu.Items.AddRange(DeviceMenuBuilder.Build(
             _devices.Devices,
+            _devices.State,
             device => _favorites.Contains(device.Key),
             device => _activity.GetValueOrDefault(device.Address, DeviceActivity.None),
-            device => _ = ToggleConnectionAsync(device)).ToArray());
+            device => _ = ToggleConnectionAsync(device),
+            OpenBluetoothSettings).ToArray());
 
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(new ToolStripMenuItem(Strings.MenuManageFavorites, null, (_, _) => ShowFavorites()));
         _menu.Items.Add(new ToolStripMenuItem(Strings.MenuSettings, null, (_, _) => ShowSettings()));
-        _menu.Items.Add(new ToolStripMenuItem(Strings.MenuRefresh, null, (_, _) => _ = RefreshAsync()));
+        _menu.Items.Add(new ToolStripMenuItem(Strings.MenuRefresh, null, (_, _) => BeginRefresh()));
+
+        _menu.Items.Add(new ToolStripSeparator());
+        _menu.Items.Add(new ToolStripMenuItem(Strings.MenuHelp, null, (_, _) => OpenHelp()));
+        _menu.Items.Add(new ToolStripMenuItem($"{AppName} {VersionText}") { Enabled = false });
         _menu.Items.Add(new ToolStripMenuItem(Strings.MenuExit, null, (_, _) => ExitThread()));
+    }
+
+    /// <summary>Gives the scan a visible state; an instant list change otherwise looks like a no-op.</summary>
+    private void BeginRefresh()
+    {
+        SetTrayText(Strings.TrayScanning);
+        _ = RefreshAsync();
+    }
+
+    private void OpenBluetoothSettings()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("ms-settings:bluetooth") { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            // No Settings app (Server SKUs); nothing sensible to do here.
+        }
+    }
+
+    private void OpenHelp()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(HelpUrl) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            // No default browser; the help entry simply does nothing.
+        }
     }
 
     private void ShowFavorites()
@@ -192,10 +260,53 @@ internal sealed class TrayApplicationContext : ApplicationContext
         _notifyIcon.ShowBalloonTip(BalloonTimeoutMs, title, text, icon);
     }
 
+    /// <summary>Keeps the tooltip useful without opening the menu: what is connected right now.</summary>
+    private void UpdateTrayText()
+    {
+        if (_activity.Count > 0)
+            return;
+
+        List<string> connected = _devices.Devices
+            .Where(d => d.IsConnected)
+            .Select(d => d.Name)
+            .ToList();
+
+        SetTrayText(connected.Count switch
+        {
+            0 => Strings.TrayIdle,
+            1 => Strings.TrayConnectedOne(connected[0]),
+            _ => Strings.TrayConnectedMany(connected.Count, Describe(connected)),
+        });
+    }
+
+    private static string Describe(List<string> names)
+    {
+        const int shown = 2;
+        if (names.Count <= shown)
+            return string.Join(", ", names);
+
+        return string.Join(", ", names.Take(shown)) + $" +{names.Count - shown}";
+    }
+
     /// <summary>NotifyIcon.Text throws above 63 characters, which a long device name can exceed.</summary>
     private void SetTrayText(string text)
     {
         _notifyIcon.Text = text.Length <= 63 ? text : text[..62] + "…";
+    }
+
+    internal static string VersionText
+    {
+        get
+        {
+            string? version = typeof(TrayApplicationContext).Assembly
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+
+            if (string.IsNullOrEmpty(version))
+                return "";
+
+            int metadata = version.IndexOf('+');
+            return metadata > 0 ? version[..metadata] : version;
+        }
     }
 
     protected override void Dispose(bool disposing)
@@ -207,6 +318,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             _notifyIcon.Visible = false;
             _notifyIcon.Dispose();
             _menu.Dispose();
+            LowEnergyBluetooth.DisposeHeld();
         }
         base.Dispose(disposing);
     }

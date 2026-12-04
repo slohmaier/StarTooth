@@ -10,16 +10,18 @@ internal sealed class Favorites
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
-    private readonly string _path;
+    /// <summary>Null when the profile directory is not writable; stars then last for the session.</summary>
+    private readonly string? _path;
     private readonly HashSet<string> _keys;
 
-    internal Favorites()
+    internal Favorites() : this(DefaultDirectory())
     {
-        string dir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "StarTooth");
-        Directory.CreateDirectory(dir);
-        _path = Path.Combine(dir, "favorites.json");
-        _keys = Load(_path);
+    }
+
+    internal Favorites(string directory)
+    {
+        _path = ResolveFilePath(directory);
+        _keys = _path is null ? [] : Load(_path);
     }
 
     internal bool IsEmpty => _keys.Count == 0;
@@ -31,6 +33,26 @@ internal sealed class Favorites
         bool changed = isFavorite ? _keys.Add(key) : _keys.Remove(key);
         if (changed)
             Save();
+    }
+
+    internal static string DefaultDirectory() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "StarTooth");
+
+    /// <summary>
+    /// A read-only or redirected profile must not stop the app from starting, so a failure here
+    /// degrades to "no persistence" instead of throwing.
+    /// </summary>
+    private static string? ResolveFilePath(string directory)
+    {
+        try
+        {
+            Directory.CreateDirectory(directory);
+            return Path.Combine(directory, "favorites.json");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private static HashSet<string> Load(string path)
@@ -50,6 +72,9 @@ internal sealed class Favorites
 
     private void Save()
     {
+        if (_path is null)
+            return;
+
         try
         {
             File.WriteAllText(_path, JsonSerializer.Serialize(_keys.ToList(), JsonOptions));
