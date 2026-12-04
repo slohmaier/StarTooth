@@ -21,6 +21,11 @@
     <FileVersion>1.0.0.0</FileVersion>
   </PropertyGroup>
 
+  <!-- Embedded so TrayIcons can pick the frame that matches the tray or taskbar slot. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\StarTooth.ico" />
+  </ItemGroup>
+
   <!-- Single-file publish settings. Trimming is intentionally off: WinForms and the
        satellite resource assemblies rely on reflection and would break under it. -->
   <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">

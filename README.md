@@ -145,12 +145,13 @@ light or dark in the [settings](#settings). WinForms menus stay light regardless
 | `FavoritesForm.cs` | Accessible dialog for assigning stars |
 | `TrayApplicationContext.cs` | Tray icon, notifications, the flow of an attempt |
 | `DeviceMenuBuilder.cs` | Builds the device entries and their indicators |
-| `TrayIcons.cs` | Draws the icon at runtime |
+| `TrayIcons.cs` | Loads the embedded multi-size icon for tray, taskbar and dialogs |
 | `Theme.cs`, `ThemedMenuRenderer.cs` | Light/dark mode |
 | `Settings.cs`, `SettingsForm.cs`, `Autostart.cs` | Settings and their storage |
 | `AppSetup.cs` | Applies language and colour mode to the running process |
 | `Resources/Strings*.resx`, `Resources/Strings.cs` | Translations and typed access to them |
 | `Spike.cs` | Diagnostic and render commands (`--list`, `--render-*`), not part of the UI |
+| `Resources/StarTooth.svg`, `tools/make-icons.py` | Icon source and its generator (see [Icon](#icon)) |
 
 Windows offers no general "connect" API. For Classic devices StarTooth therefore toggles all of a
 device's installed services on or off through `BluetoothSetServiceState`, which triggers the
@@ -165,6 +166,20 @@ dotnet build
 ```
 
 Requires the .NET 9 SDK and Windows 10 build 19041 or newer.
+
+### Icon
+
+`Resources/StarTooth.svg` is the source of truth, drawn on the shared slohmaier.com app icon
+frame (white border, navy radial gradient, light marks). It is never edited as a bitmap:
+
+```powershell
+pip install skia-python Pillow
+python tools\make-icons.py   # writes Resources\StarTooth.ico and docs\icon.png
+```
+
+The generator renders the SVG at 512 px with skia and downsamples each ICO size (16-256 px)
+separately with LANCZOS, so no frame is upscaled or chained. The `.ico` is embedded in the exe and
+is also what `TrayIcons` hands to the tray and every dialog.
 
 ### Packaging
 
@@ -188,7 +203,6 @@ StarTooth.exe --list                      # list paired Classic devices
 StarTooth.exe --connect AA:BB:CC:DD:EE:FF # test connecting
 StarTooth.exe --disconnect AA:BB:CC:DD:EE:FF
 StarTooth.exe --render-icon <directory>   # write the icon out as PNGs
-StarTooth.exe --render-ico <file.ico>     # write the multi-size application icon
 StarTooth.exe --render-dialog <file.png>  # write the favourites dialog out as PNG
 StarTooth.exe --render-menu <file.png>    # write the menu in all states as PNG, and
                                           # print the screen reader texts to the console

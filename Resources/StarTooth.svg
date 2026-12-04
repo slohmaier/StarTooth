@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  StarTooth App Icon
+  Basiert auf: slohmaier.com branding app-icon-template.svg
+  Frame (18/476 r92 + innerer Verlauf #2a3f5f -> #1a2330) unveraendert.
+
+  Motiv: voller, rundgezogener Stern mit der Bluetooth-Rune als Aussparung.
+  Der Stern traegt die Grundform (bei 32 px sofort als Stern lesbar), die Rune
+  sitzt als Negative Space darin und nimmt automatisch die Rahmenfarbe an.
+
+  Geometrie:
+    Mittelpunkt 256/256, Aussenradius 176, Innenradius 118 (breite Taille,
+    wie im bisherigen Tray-Icon, damit die Rune Platz hat).
+    Sternkanten mit stroke-width 24 in Fuellfarbe abgerundet.
+    Rune: 6-Punkt-Polyline, Kasten 72x144, Strich 32.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+
+  <defs>
+    <radialGradient id="bgGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%"   style="stop-color:#2a3f5f;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1a2330;stop-opacity:1" />
+    </radialGradient>
+    <radialGradient id="dotGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%"   style="stop-color:#ffffff;stop-opacity:1.0" />
+      <stop offset="100%" style="stop-color:#c8dcff;stop-opacity:0.8" />
+    </radialGradient>
+
+    <!-- Rune als Aussparung: weiss = sichtbar, schwarz = Stern wird durchgestanzt -->
+    <mask id="runeKnockout" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect x="0" y="0" width="512" height="512" fill="#ffffff"/>
+      <path d="M 220 220 L 292 292 L 256 328 L 256 184 L 292 220 L 220 292"
+            fill="none" stroke="#000000" stroke-width="32"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+
+  <!-- FRAME (unveraendert aus dem Template) -->
+  <rect x="18" y="18" width="476" height="476" rx="92" ry="92" fill="#ffffff" stroke="none"/>
+  <rect x="30" y="30" width="452" height="452" rx="80" ry="80" fill="url(#bgGradient)" stroke="none"/>
+
+  <!-- CONTENT: Stern mit Rune-Aussparung -->
+  <path d="M 256 80 L 325.4 160.5 L 423.4 201.6 L 423.4 310.4 L 325.4 351.5 L 256 432 L 186.6 351.5 L 88.6 310.4 L 88.6 201.6 L 186.6 160.5 Z"
+        fill="url(#dotGradient)" stroke="url(#dotGradient)" stroke-width="24"
+        stroke-linejoin="round" mask="url(#runeKnockout)"/>
+
+</svg>
