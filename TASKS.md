@@ -19,4 +19,3 @@ Open work that is not part of a release yet. Keep this file short; release histo
 - [ ] The connect path (`BluetoothSetServiceState` and the BLE GATT touch) still needs a run on real
       hardware; the status table in `README.md` says so.
 - [ ] The notification announcement by NVDA has been checked as text, not heard aloud.
-- [ ] Version is still 1.0.0 with an Unreleased changelog section; bump it when releasing.

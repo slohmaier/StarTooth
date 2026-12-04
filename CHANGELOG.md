@@ -2,7 +2,7 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-04
 
 ### Added
 - The tray tooltip names the connected device ("StarTooth – OpenFit by Shokz connected"), so the
