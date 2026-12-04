@@ -15,8 +15,8 @@ grouped below under "Other devices".
 Grab the latest build from the [Releases](https://github.com/slohmaier/StarTooth/releases) page. Two
 forms, both self-contained - no .NET runtime to install:
 
-- **Installer** (`StarTooth-Setup-<version>.exe`) - installs for the current user only, so there
-  is no administrator prompt. Start Menu entry, optional desktop icon, clean uninstall via
+- **Installer** (`StarTooth-Setup-<version>.exe`) - installs for all users, so Windows asks for
+  administrator rights once. Start Menu entry, optional desktop icon, clean uninstall via
   Programs & Features. The one installer carries both the x64 and the ARM64 build.
 - **Portable** (`StarTooth.exe`) - a single file, just run it. Nothing is written outside
   `%APPDATA%\StarTooth` (settings and favourites) and, if you enable autostart, the registry Run

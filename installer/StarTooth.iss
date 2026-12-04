@@ -1,4 +1,4 @@
-; StarTooth Inno Setup Script
+﻿; StarTooth Inno Setup Script
 ;
 ; Standard wizard: Welcome / License / Directory / StartMenu / Tasks / Ready / Finish.
 ;
@@ -26,6 +26,9 @@
 #define MyAppURL        "https://github.com/slohmaier/StarTooth"
 #define MyAppExeName    "StarTooth.exe"
 #define MyAppId         "{{9C3D7E21-4B8A-4E2F-A1D6-2F7B9E5C4A30}"
+; The same value with a single brace on each side: inside [Code] the doubled brace
+; of a directive is not unescaped, so the uninstall key has to be spelled literally.
+#define MyAppIdRaw      "{9C3D7E21-4B8A-4E2F-A1D6-2F7B9E5C4A30}"
 
 [Setup]
 AppId={#MyAppId}
@@ -39,7 +42,7 @@ AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}/releases
 AppCopyright=Copyright (C) 2026 Stefan Lohmaier
 
-DefaultDirName={localappdata}\Programs\{#MyAppName}
+DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=no
 DisableDirPage=no
@@ -48,10 +51,11 @@ DisableWelcomePage=no
 DisableFinishedPage=no
 AllowNoIcons=yes
 
-; Per-user install: no UAC prompt for a tray tool, and the Start Menu entry,
-; desktop shortcut and autostart entry all belong to the installing user.
-; ArchitecturesAllowed covers both payloads the build ships (x64 and ARM64).
-PrivilegesRequired=lowest
+; Per-machine install, one UAC prompt. Deliberate: the first releases and the
+; package-manager manifest install for all users, so a per-user install would sit
+; next to the old copy instead of upgrading it. A stray per-user install from
+; version 1.1.0 is detected and removed before installing, see [Code].
+PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible or arm64
 ArchitecturesInstallIn64BitMode=x64compatible or arm64
 
@@ -88,6 +92,14 @@ SignedUninstaller=yes
 
 LicenseFile=..\LICENSE
 
+[CustomMessages]
+en.RemoveUserCopy=A second copy of StarTooth is installed for the current user only (from version 1.1.0). Remove it now so only one installation remains?
+de.RemoveUserCopy=StarTooth ist zusätzlich nur für den aktuellen Benutzer installiert (aus Version 1.1.0). Soll diese Kopie jetzt entfernt werden, damit nur eine Installation übrig bleibt?
+en.RemoveUserCopyCancelled=The other copy was left in place, so this installation was cancelled. Uninstall it from Settings > Apps and run this installer again.
+de.RemoveUserCopyCancelled=Die andere Kopie bleibt bestehen, daher wurde diese Installation abgebrochen. Bitte die Kopie unter Einstellungen > Apps deinstallieren und das Setup erneut starten.
+en.RemoveUserCopyFailed=The other copy could not be removed. Uninstall it from Settings > Apps and run this installer again.
+de.RemoveUserCopyFailed=Die andere Kopie konnte nicht entfernt werden. Bitte die Kopie unter Einstellungen > Apps deinstallieren und das Setup erneut starten.
+
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
@@ -107,7 +119,7 @@ Source: "..\CHANGELOG.md";         DestDir: "{app}"; DestName: "CHANGELOG.txt"; 
 [Icons]
 Name: "{group}\{#MyAppName}";                       Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
-Name: "{userdesktop}\{#MyAppName}";                 Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{commondesktop}\{#MyAppName}";               Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
 ; runasoriginaluser drops the installer's elevated token back to the logged-in user before
@@ -127,26 +139,130 @@ begin
   Result := ProcessorArchitecture = paArm64;
 end;
 
-// Close any running StarTooth so its files aren't locked during install. It is a plain tray
-// app with no IPC channel, so a force-kill is the only lever; nothing is lost but the tray icon.
+// Close a running StarTooth before the files are replaced. It is a tray app with no main
+// window, so asking politely rarely helps; detect it, try once, then force it and wait until
+// the process is really gone instead of sleeping a fixed time.
+function IsAppRunning: Boolean;
+var
+  rc: Integer;
+  reportPath: String;
+  lines: TArrayOfString;
+  i: Integer;
+begin
+  reportPath := ExpandConstant('{tmp}\startooth-processes.txt');
+
+  // Exec does not redirect output, so cmd.exe has to do it.
+  Exec(ExpandConstant('{cmd}'),
+       '/C tasklist /FI "IMAGENAME eq {#MyAppExeName}" /NH /FO CSV > "' + reportPath + '"',
+       '', SW_HIDE, ewWaitUntilTerminated, rc);
+
+  Result := False;
+  if LoadStringsFromFile(reportPath, lines) then
+    for i := 0 to GetArrayLength(lines) - 1 do
+      if Pos('{#MyAppExeName}', lines[i]) > 0 then
+      begin
+        Result := True;
+        Break;
+      end;
+
+  DeleteFile(reportPath);
+  Log(Format('StarTooth: running=%d', [Ord(Result)]));
+end;
+
+procedure WaitUntilStopped;
+var
+  i: Integer;
+begin
+  for i := 1 to 40 do
+  begin
+    if not IsAppRunning then
+      Exit;
+    Sleep(250);
+  end;
+end;
+
 procedure CloseRunningInstance;
 var
-  killRc: Integer;
+  rc: Integer;
 begin
+  if not IsAppRunning then
+    Exit;
+
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM {#MyAppExeName}', '',
+       SW_HIDE, ewWaitUntilTerminated, rc);
+  Log(Format('StarTooth: taskkill rc=%d', [rc]));
+  WaitUntilStopped;
+  if not IsAppRunning then
+    Exit;
+
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#MyAppExeName}', '',
-       SW_HIDE, ewWaitUntilTerminated, killRc);
-  Sleep(400);
+       SW_HIDE, ewWaitUntilTerminated, rc);
+  Log(Format('StarTooth: taskkill /F rc=%d', [rc]));
+  WaitUntilStopped;
+end;
+
+// Version 1.1.0 installed per user. That copy sits in its own directory and would survive
+// this per-machine install, leaving two Start Menu entries and two uninstall entries for the
+// same product. Offer to remove it first; never silently leave it behind.
+function RemoveLegacyUserInstall: String;
+var
+  key: String;
+  command: String;
+  rc: Integer;
+begin
+  Result := '';
+  key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppIdRaw}_is1';
+  if not RegKeyExists(HKEY_CURRENT_USER, key) then
+  begin
+    Log('StarTooth: no per-user installation found');
+    Exit;
+  end;
+
+  Log('StarTooth: per-user installation found');
+
+  // A silent install (package manager, unattended) cannot answer, so it removes the copy
+  // without asking. An interactive install asks first.
+  if not WizardSilent then
+  begin
+    if MsgBox(ExpandConstant('{cm:RemoveUserCopy}'), mbConfirmation, MB_YESNO) <> IDYES then
+    begin
+      Result := ExpandConstant('{cm:RemoveUserCopyCancelled}');
+      Exit;
+    end;
+  end;
+
+  Log('StarTooth: removing the per-user copy');
+
+  if RegQueryStringValue(HKEY_CURRENT_USER, key, 'UninstallString', command) then
+  begin
+    Log('StarTooth: running ' + command);
+    Exec(RemoveQuotes(command), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '',
+         SW_SHOW, ewWaitUntilTerminated, rc);
+    Log(Format('StarTooth: uninstaller rc=%d', [rc]));
+  end
+  else
+    Log('StarTooth: no UninstallString');
+
+  if RegKeyExists(HKEY_CURRENT_USER, key) then
+    Result := ExpandConstant('{cm:RemoveUserCopyFailed}');
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+  Log('StarTooth: preparing to install');
+  Result := RemoveLegacyUserInstall();
+  if Result <> '' then
+  begin
+    Log('StarTooth: aborting, legacy copy left in place');
+    Exit;
+  end;
+
   CloseRunningInstance;
-  Result := '';
 end;
 
-// On uninstall, drop the app-managed autostart entry if it points here, so Windows does not
-// try to launch a deleted binary at the next sign-in. The install is per-user, so HKCU is the
-// installing user's own hive.
+// On uninstall, drop the autostart entry so Windows does not try to launch a deleted binary
+// at the next sign-in. The entry is per user even for a machine-wide install, because the app
+// owns it and only ever writes HKCU.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then

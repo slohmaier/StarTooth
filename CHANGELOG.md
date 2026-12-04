@@ -2,6 +2,16 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.1] - 2026-12-04
+
+### Fixed
+- The installer installs for all users again, like the releases before 1.1.0 and the package
+  manager entry expect, so it replaces an existing copy instead of adding a second one beside it.
+- A copy left behind by 1.1.0 (current user only) is detected and removed before installing. If it
+  cannot be removed, the installer stops and says so instead of leaving two copies behind.
+- A running StarTooth is detected, closed normally if it reacts and force-closed if not, and the
+  installer waits until the process is actually gone before touching its files.
+
 ## [1.1.0] - 2026-12-04
 
 ### Added
