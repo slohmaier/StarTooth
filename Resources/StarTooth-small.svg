@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  StarTooth App Icon - small sizes (16, 24, 32, 48 px)
+  Basiert auf: slohmaier.com branding app-icon-template.svg
+
+  Gleiches Motiv wie Resources/StarTooth.svg, aber die Rune ist kraeftiger und
+  ohne sichtbare Innenflaechen gezeichnet: bei 32 px faellt ein 20er Strich mit
+  Loechern auf 1,25 px zusammen und zerstoert die Form. Die grossen Groessen
+  kommen weiterhin aus StarTooth.svg mit den beiden Rune-Loechern.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+
+  <defs>
+    <radialGradient id="bgGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%"   style="stop-color:#2a3f5f;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1a2330;stop-opacity:1" />
+    </radialGradient>
+  </defs>
+
+  <!-- FRAME (unveraendert aus dem Template) -->
+  <rect x="18" y="18" width="476" height="476" rx="92" ry="92" fill="#ffffff" stroke="none"/>
+  <rect x="30" y="30" width="452" height="452" rx="80" ry="80" fill="url(#bgGradient)" stroke="none"/>
+
+  <!-- CONTENT: Sternumriss mit kraeftiger Rune -->
+  <path d="M 256 64 L 324.2 162.1 L 438.6 196.6 L 366.3 291.9 L 368.9 411.3 L 256 372 L 143.1 411.3 L 145.7 291.9 L 73.4 196.6 L 187.8 162.1 Z"
+        fill="none" stroke="#e2ebfc" stroke-width="26" stroke-linejoin="round" opacity="0.92"/>
+
+  <path d="M 220 220 L 292 292 L 256 328 L 256 184 L 292 220 L 220 292"
+        fill="none" stroke="#ffffff" stroke-width="30"
+        stroke-linecap="round" stroke-linejoin="round" opacity="0.96"/>
+
+</svg>

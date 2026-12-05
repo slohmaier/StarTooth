@@ -16,9 +16,9 @@
     <Product>StarTooth</Product>
     <Company>Stefan Lohmaier</Company>
     <Copyright>Copyright (c) 2026 Stefan Lohmaier</Copyright>
-    <Version>1.1.1</Version>
-    <AssemblyVersion>1.1.1.0</AssemblyVersion>
-    <FileVersion>1.1.1.0</FileVersion>
+    <Version>1.1.2</Version>
+    <AssemblyVersion>1.1.2.0</AssemblyVersion>
+    <FileVersion>1.1.2.0</FileVersion>
   </PropertyGroup>
 
   <!-- Embedded so TrayIcons can pick the frame that matches the tray or taskbar slot. -->

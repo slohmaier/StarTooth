@@ -2,6 +2,19 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.2] - 2026-12-05
+
+### Changed
+- New icon: the star is now an outline around the Bluetooth rune instead of a filled shape with
+  the rune cut out, so the rune itself is light rather than taking the frame colour. The star sits
+  larger and no longer touches the rune.
+- The small icon sizes (16-48 px) come from a second drawing with a bolder rune, because the two
+  counters of the B collapse into speckles at those sizes.
+
+### Fixed
+- The star path had the two upper side points counted twice, which made the mark look like a
+  rounded kite rather than a five-pointed star.
+
 ## [1.1.1] - 2026-12-04
 
 ### Fixed

@@ -200,9 +200,11 @@ pip install skia-python Pillow
 python tools\make-icons.py   # writes Resources\StarTooth.ico and docs\icon.png
 ```
 
-The generator renders the SVG at 512 px with skia and downsamples each ICO size (16-256 px)
-separately with LANCZOS, so no frame is upscaled or chained. The `.ico` is embedded in the exe and
-is also what `TrayIcons` hands to the tray and every dialog.
+The generator renders both masters at 512 px with skia and downsamples each ICO size (16-256 px)
+separately with LANCZOS, so no frame is upscaled or chained. `StarTooth.svg` carries the rune with
+its two counters and is used from 64 px up; `StarTooth-small.svg` is the same motif with a bolder
+rune for 16-48 px, where the counters would collapse. The `.ico` is embedded in the exe and is
+also what `TrayIcons` hands to the tray and every dialog.
 
 ### Packaging
 
