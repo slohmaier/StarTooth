@@ -62,6 +62,7 @@ internal static class Strings
         Format("Error.Balloon", name, message);
     internal static string ErrorNoServices => Get("Error.NoServices");
     internal static string ErrorDeviceUnreachable => Get("Error.DeviceUnreachable");
+    internal static string ErrorConnectionNotEstablished => Get("Error.ConnectionNotEstablished");
     internal static string ErrorGattFailed(string status) => Format("Error.GattFailed", status);
 
     internal static string DialogTitle => Get("Dialog.Title");

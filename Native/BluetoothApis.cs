@@ -18,6 +18,7 @@ internal static partial class BluetoothApis
     internal const int ERROR_SUCCESS = 0;
     internal const int ERROR_NO_MORE_ITEMS = 259;
     internal const int ERROR_INVALID_PARAMETER = 87;
+    internal const uint E_INVALIDARG = 0x80070057;
 
     [StructLayout(LayoutKind.Sequential)]
     internal struct BLUETOOTH_FIND_RADIO_PARAMS
@@ -93,8 +94,16 @@ internal static partial class BluetoothApis
     internal static partial bool BluetoothFindDeviceClose(IntPtr hFind);
 
     /// <summary>
-    /// Enables or disables a service (profile) on a paired device. Enabling is what actually
-    /// triggers Windows to establish the link, so this is our "connect".
+    /// Fills a BLUETOOTH_DEVICE_INFO with the current state of a paired device, including whether
+    /// the link is up. The caller only has to set dwSize and Address before calling.
+    /// </summary>
+    [DllImport(Lib, EntryPoint = "BluetoothGetDeviceInfo", CharSet = CharSet.Unicode)]
+    internal static extern uint BluetoothGetDeviceInfo(
+        IntPtr hRadio, ref BLUETOOTH_DEVICE_INFO pbtdi);
+
+    /// <summary>
+    /// Enables or disables a service (profile) on a paired device. Toggling a service off and on
+    /// again asks Windows to bring the link up; the call returns before the device has answered.
     /// </summary>
     [DllImport(Lib, EntryPoint = "BluetoothSetServiceState", CharSet = CharSet.Unicode)]
     internal static extern uint BluetoothSetServiceState(

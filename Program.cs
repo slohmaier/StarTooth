@@ -3,12 +3,6 @@ namespace StarTooth;
 internal static class Program
 {
     /// <summary>
-    /// Per-session name: two copies in different sessions are legitimate, two in one session are
-    /// two tray icons fighting over the same devices.
-    /// </summary>
-    private const string InstanceMutexName = @"Local\StarTooth.SingleInstance";
-
-    /// <summary>
     /// Without an explicit AppUserModelID Windows treats the notifications as belonging to an
     /// anonymous host, which costs the app name in the toast and the entry in the action centre.
     /// </summary>
@@ -50,15 +44,18 @@ internal static class Program
             return Spike.RenderSettings(args[1], settings);
 #endif
 
-        // A second launch is almost always the autostart copy plus a Start Menu click. Exiting
-        // quietly is what every tray tool does; a second icon would double every notification.
-        using var instance = new Mutex(initiallyOwned: true, InstanceMutexName, out bool isFirst);
-        if (!isFirst)
+        // A second launch is almost always the autostart copy plus a Start Menu click. It asks
+        // the running instance to open its menu and exits, so there is never a second tray icon.
+        using SingleInstance? instance = SingleInstance.Acquire();
+        if (instance is null)
             return 0;
 
         NativeMethods.SetCurrentProcessExplicitAppUserModelID(AppUserModelId);
 
-        Application.Run(new TrayApplicationContext(settings));
+        using var context = new TrayApplicationContext(settings);
+        instance.MenuRequested += context.RequestMenu;
+        instance.Listen();
+        Application.Run(context);
         return 0;
     }
 

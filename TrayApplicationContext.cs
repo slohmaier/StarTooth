@@ -18,6 +18,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private readonly NotifyIcon _notifyIcon;
     private readonly ContextMenuStrip _menu;
+    private readonly Control _invoker = new();
     private readonly DeviceService _devices = new();
     private readonly Favorites _favorites = new();
     private readonly Settings _settings;
@@ -29,6 +30,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
     internal TrayApplicationContext(Settings settings)
     {
         _settings = settings;
+
+        _ = _invoker.Handle;
 
         _menu = new ContextMenuStrip
         {
@@ -78,11 +81,32 @@ internal sealed class TrayApplicationContext : ApplicationContext
     /// <summary>A left click should open the same menu as a right click.</summary>
     private void OnTrayMouseUp(object? sender, MouseEventArgs e)
     {
-        if (e.Button != MouseButtons.Left)
+        if (e.Button == MouseButtons.Left)
+            ShowMenu();
+    }
+
+    /// <summary>Called from the single-instance listener thread; marshals to the UI thread.</summary>
+    internal void RequestMenu()
+    {
+        if (_invoker.IsDisposed)
             return;
 
+        try
+        {
+            _invoker.BeginInvoke((Action)ShowMenu);
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+
+    private void ShowMenu()
+    {
         // NotifyIcon only wires the context menu to right clicks; this is the long-standing way
-        // to reuse its positioning and dismissal behaviour for left clicks too.
+        // to reuse its positioning and dismissal behaviour for left clicks and later launches.
         MethodInfo? show = typeof(NotifyIcon)
             .GetMethod("ShowContextMenu", BindingFlags.Instance | BindingFlags.NonPublic);
         if (show is not null)
@@ -318,6 +342,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             _notifyIcon.Visible = false;
             _notifyIcon.Dispose();
             _menu.Dispose();
+            _invoker.Dispose();
             LowEnergyBluetooth.DisposeHeld();
         }
         base.Dispose(disposing);

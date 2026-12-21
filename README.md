@@ -26,8 +26,8 @@ Requires Windows 10 build 19041 or newer, x64 or ARM64. Both files are Authentic
 not with an extended-validation certificate, so SmartScreen may still warn on a machine that has
 not seen the app before - choose "More info → Run anyway".
 
-Only one copy runs at a time: a second launch joins nothing and exits, so you never get two tray
-icons.
+Only one copy runs at a time: a second launch asks the running instance to open its device menu
+and exits, so you never get two tray icons.
 
 ## Usage
 
@@ -148,6 +148,7 @@ light or dark in the [settings](#settings). WinForms menus stay light regardless
 | --- | --- |
 | `Native/BluetoothApis.cs` | P/Invoke into `bthprops.cpl` (radios, devices, `BluetoothSetServiceState`) |
 | `Bluetooth/ClassicBluetooth.cs` | List and connect Classic devices |
+| `Bluetooth/SerialPortWake.cs` | Opens the outgoing COM port to wake an SPP device |
 | `Bluetooth/LowEnergyBluetooth.cs` | BLE via WinRT |
 | `Bluetooth/BluetoothStateProbe.cs` | Distinguishes "nothing paired" from "radio off" and "no adapter" |
 | `Bluetooth/DeviceService.cs` | Merges and caches both lists |
@@ -160,15 +161,25 @@ light or dark in the [settings](#settings). WinForms menus stay light regardless
 | `Settings.cs`, `SettingsForm.cs`, `Autostart.cs` | Settings and their storage |
 | `AppSetup.cs` | Applies language and colour mode to the running process |
 | `Resources/Strings*.resx`, `Resources/Strings.cs` | Translations and typed access to them |
+| `SingleInstance.cs` | Keeps one tray instance per session and forwards a second launch to its menu |
 | `Spike.cs` | Diagnostic and render commands (`--list`, `--render-*`), not part of the UI |
 | `Resources/StarTooth.svg`, `tools/make-icons.py` | Icon source and its generator (see [Icon](#icon)) |
 | `tests/StarTooth.Tests` | xUnit tests, no hardware required |
 | `.github/workflows/build.yml` | CI: Release build plus tests on every push and PR |
 
 Windows offers no general "connect" API. For Classic devices StarTooth therefore toggles all of a
-device's installed services on or off through `BluetoothSetServiceState`, which triggers the
-connection. For BLE there is not even that: the connection arises as a side effect of a GATT access
-and holds only as long as the device object stays alive.
+device's installed services through `BluetoothSetServiceState`: connecting disables them first and
+enables them again, because enabling a service that is already enabled does nothing. The call only
+requests the change, so StarTooth waits until Windows reports the device as connected and otherwise
+reports a failure.
+
+A device whose only service is the Serial Port Profile (for example a braille display) needs one
+more step: enabling SPP only installs its outgoing COM port, and the link comes up when that port
+is opened. StarTooth opens the port briefly to wake the device and closes it again so the screen
+reader can take it over.
+
+For BLE there is not even that: the connection arises as a side effect of a GATT access and holds
+only as long as the device object stays alive.
 
 ## Building
 
@@ -260,11 +271,11 @@ both the Windows language and the stored setting for that run.
 | --- | --- |
 | Listing devices (Classic + BLE) | verified against real hardware |
 | Menu, favourites, settings, languages, dark mode | verified, partly via the render commands |
-| Connecting / disconnecting (`BluetoothSetServiceState`) | implemented, **not yet tested on a device** |
+| Connecting Classic devices (`BluetoothSetServiceState`, SPP COM port) | verified against a Focus 40 BT |
+| Disconnecting Classic devices | implemented, not yet re-verified after the connect change |
 | Screen reader output (NVDA) | `AccessibleName`/`Description` set and checked as text, not yet heard aloud |
 
-The connect path is the last open point: `--connect <MAC>`, or a click in the menu, triggers it,
-but it has not been verified on real hardware. See the [CHANGELOG](CHANGELOG.md) for the history.
+See the [CHANGELOG](CHANGELOG.md) for the history.
 
 ## License
 

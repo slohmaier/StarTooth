@@ -123,15 +123,17 @@ internal static class ClassicBluetooth
     }
 
     /// <summary>
-    /// Toggles every installed service on the device. Enabling the services is what makes Windows
-    /// bring the link up; disabling tears it down.
+    /// Brings the link up or tears it down by toggling every installed service on the device.
+    /// Enabling a service that is already enabled does nothing, so connecting disables all
+    /// services first and enables them again. The service calls only request the change; the
+    /// link itself comes up asynchronously, so connecting waits for <c>fConnected</c> before it
+    /// reports success.
     /// </summary>
     internal static void SetConnected(ulong address, bool connect)
     {
-        uint flags = connect ? BLUETOOTH_SERVICE_ENABLE : BLUETOOTH_SERVICE_DISABLE;
         var errors = new List<string>();
         bool found = false;
-        int succeeded = 0;
+        bool toggled = false;
 
         foreach (IntPtr hRadio in OpenRadios())
         {
@@ -140,19 +142,36 @@ internal static class ClassicBluetooth
                 var info = BLUETOOTH_DEVICE_INFO.Create();
                 info.Address = address;
 
+                if (BluetoothGetDeviceInfo(hRadio, ref info) != ERROR_SUCCESS)
+                    continue;
+
                 Guid[] services = GetInstalledServices(hRadio, ref info);
                 if (services.Length == 0)
                     continue;
 
                 found = true;
-                foreach (Guid service in services)
+
+                if (connect)
                 {
-                    Guid guid = service;
-                    uint result = BluetoothSetServiceState(hRadio, ref info, ref guid, flags);
-                    if (result == ERROR_SUCCESS)
-                        succeeded++;
-                    else
-                        errors.Add($"{guid}: {new System.ComponentModel.Win32Exception((int)result).Message}");
+                    if (info.fConnected)
+                        return;
+
+                    foreach (Guid service in services)
+                        toggled |= SetServiceState(hRadio, ref info, service, BLUETOOTH_SERVICE_DISABLE, errors);
+                    foreach (Guid service in services)
+                        toggled |= SetServiceState(hRadio, ref info, service, BLUETOOTH_SERVICE_ENABLE, errors);
+
+                    if (WaitForConnection(hRadio, address, ToggleTimeout))
+                        return;
+
+                    if (services.Contains(SerialPortService) &&
+                        SerialPortWake.TryWake(address, () => IsConnected(hRadio, address), SerialPortTimeout))
+                        return;
+                }
+                else
+                {
+                    foreach (Guid service in services)
+                        toggled |= SetServiceState(hRadio, ref info, service, BLUETOOTH_SERVICE_DISABLE, errors);
                 }
             }
             finally
@@ -161,13 +180,52 @@ internal static class ClassicBluetooth
             }
         }
 
-        // A device usually exposes several profiles and Windows often refuses some of them while
-        // the link comes up anyway. Only report a failure when nothing at all could be toggled --
-        // claiming failure over a device that is now connected is the worse outcome.
         if (!found)
             throw new InvalidOperationException(Strings.ErrorNoServices);
-        if (succeeded == 0)
+        if (connect && toggled)
+            throw new InvalidOperationException(Strings.ErrorConnectionNotEstablished);
+        if (!toggled)
             throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
+    }
+
+    private static readonly Guid SerialPortService = new("00001101-0000-1000-8000-00805F9B34FB");
+    private static readonly TimeSpan ToggleTimeout = TimeSpan.FromSeconds(6);
+    private static readonly TimeSpan SerialPortTimeout = TimeSpan.FromSeconds(4);
+
+    private static bool SetServiceState(
+        IntPtr hRadio, ref BLUETOOTH_DEVICE_INFO info, Guid service, uint flags, List<string> errors)
+    {
+        Guid guid = service;
+        uint result = BluetoothSetServiceState(hRadio, ref info, ref guid, flags);
+        if (result == ERROR_SUCCESS || result == E_INVALIDARG)
+            return result == ERROR_SUCCESS;
+        errors.Add($"{guid}: {new System.ComponentModel.Win32Exception((int)result).Message}");
+        return false;
+    }
+
+    /// <summary>
+    /// Polls the device until Windows reports the link as up or the timeout expires. A plain
+    /// service enable can return success while the device never answers (off, out of range, or
+    /// busy with another host), so the reported state is the only reliable result.
+    /// </summary>
+    private static bool WaitForConnection(IntPtr hRadio, ulong address, TimeSpan timeout)
+    {
+        DateTime deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            if (IsConnected(hRadio, address))
+                return true;
+            if (DateTime.UtcNow >= deadline)
+                return false;
+            Thread.Sleep(250);
+        }
+    }
+
+    private static bool IsConnected(IntPtr hRadio, ulong address)
+    {
+        var info = BLUETOOTH_DEVICE_INFO.Create();
+        info.Address = address;
+        return BluetoothGetDeviceInfo(hRadio, ref info) == ERROR_SUCCESS && info.fConnected;
     }
 
     private static Guid[] GetInstalledServices(IntPtr hRadio, ref BLUETOOTH_DEVICE_INFO info)

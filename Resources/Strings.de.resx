@@ -206,6 +206,10 @@
   <data name="Error.DeviceUnreachable" xml:space="preserve">
     <value>Das Gerät ist nicht erreichbar.</value>
   </data>
+  <data name="Error.ConnectionNotEstablished" xml:space="preserve">
+    <value>Das Gerät hat keine Verbindung hergestellt. Stellen Sie sicher, dass es eingeschaltet und in Reichweite ist und nicht mit einem anderen Gerät verbunden ist.</value>
+    <comment>Wird angezeigt, wenn der Verbindungsversuch endet, ohne dass Windows das Gerät als verbunden meldet.</comment>
+  </data>
   <data name="Error.GattFailed" xml:space="preserve">
     <value>Verbindung fehlgeschlagen ({0}).</value>
     <comment>{0} ist der von Windows gemeldete GATT-Status.</comment>

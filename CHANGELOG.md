@@ -2,6 +2,19 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0] - 2026-12-21
+
+### Added
+- Starting StarTooth again while it is already running opens the tray menu of the running
+  instance instead of exiting silently.
+
+### Fixed
+- Connecting a Classic device disables its services before enabling them again, waits until
+  Windows reports the link as connected, and reports a failure when the device does not answer
+  instead of showing a false success.
+- Serial-port (SPP) devices such as braille displays are woken by opening their outgoing COM
+  port, because enabling the SPP service alone does not bring the link up.
+
 ## [1.1.2] - 2026-12-05
 
 ### Changed

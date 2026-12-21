@@ -209,6 +209,10 @@
   <data name="Error.DeviceUnreachable" xml:space="preserve">
     <value>The device cannot be reached.</value>
   </data>
+  <data name="Error.ConnectionNotEstablished" xml:space="preserve">
+    <value>The device did not connect. Make sure it is switched on, within range, and not connected to another device.</value>
+    <comment>Shown when the connection attempt finished without Windows reporting the device as connected.</comment>
+  </data>
   <data name="Error.GattFailed" xml:space="preserve">
     <value>Connection failed ({0}).</value>
     <comment>{0} is the GATT communication status reported by Windows.</comment>
